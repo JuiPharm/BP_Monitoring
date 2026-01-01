@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blood Pressure monitoring</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/1.0.2/chartjs-plugin-annotation.min.js"></script>
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🩸 Blood Pressure monitoring</h1>
+      <p>ติดตามและบันทึกความดันโลหิตของคุณ</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-button active" onclick="switchTab('record', event)">📝 บันทึกข้อมูล</button>
+      <button class="tab-button" onclick="switchTab('charts', event)">📈 แสดงผลกราฟ</button>
+      <button class="tab-button" onclick="switchTab('table', event)">📋 ตารางข้อมูล</button>
+    </div>
+
+    <div id="record-tab" class="tab-content active">
+      <div class="form-container">
+        <h2 style="text-align: center; margin-bottom: 30px; color: #495057;">บันทึกข้อมูลความดันโลหิต</h2>
+        <div id="alert-container"></div>
+
+        <form id="bp-form">
+          <div class="form-group">
+            <label for="timestamp">📅 วันที่และเวลา</label>
+            <input type="datetime-local" id="timestamp" required />
+          </div>
+
+          <div class="form-group">
+            <label for="systolic">🔴 ความดันโลหิตตัวบน (Systolic BP) mmHg</label>
+            <input type="number" id="systolic" min="50" max="300" required />
+          </div>
+
+          <div class="form-group">
+            <label for="diastolic">🔵 ความดันโลหิตตัวล่าง (Diastolic BP) mmHg</label>
+            <input type="number" id="diastolic" min="30" max="200" required />
+          </div>
+
+          <div class="form-group">
+            <label for="heartrate">❤️ อัตราการเต้นของหัวใจ (Heart Rate) BPM</label>
+            <input type="number" id="heartrate" min="40" max="200" required />
+          </div>
+
+          <div class="form-group">
+            <label for="note">📝 หมายเหตุ (เสริม)</label>
+            <textarea id="note" placeholder="บันทึกเพิ่มเติม..."></textarea>
+          </div>
+
+          <div class="button-group">
+            <button type="submit" class="btn btn-primary" id="submit-btn">💾 บันทึก</button>
+            <button type="button" class="btn btn-secondary" onclick="resetForm()">🔄 รีเซ็ต</button>
+          </div>
+        </form>
+
+        <div class="loading" id="record-loading">
+          <div class="spinner"></div>
+          <p>กำลังบันทึก...</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="charts-tab" class="tab-content">
+      <h2 style="text-align: center; margin-bottom: 30px; color: #495057;">📈 กราฟแสดงข้อมูลความดันโลหิต</h2>
+
+      <div class="filter-container">
+        <button class="filter-btn active" onclick="filterData(7, event)">ล่าสุด 7 วัน</button>
+        <button class="filter-btn" onclick="filterData(14, event)">ล่าสุด 14 วัน</button>
+        <button class="filter-btn" onclick="filterData(30, event)">ล่าสุด 30 วัน</button>
+        <button class="filter-btn" onclick="filterData('all', event)">ทั้งหมด</button>
+      </div>
+
+      <div class="loading" id="charts-loading">
+        <div class="spinner"></div>
+        <p>กำลังโหลดข้อมูล...</p>
+      </div>
+
+      <div class="charts-container">
+        <div class="chart-wrapper">
+          <h3 class="chart-title">🔴 ความดันโลหิตตัวบน (Systolic)</h3>
+          <canvas id="systolicChart"></canvas>
+        </div>
+
+        <div class="chart-wrapper">
+          <h3 class="chart-title">🔵 ความดันโลหิตตัวล่าง (Diastolic)</h3>
+          <canvas id="diastolicChart"></canvas>
+        </div>
+
+        <div class="chart-wrapper">
+          <h3 class="chart-title">❤️ อัตราการเต้นของหัวใจ (Heart Rate)</h3>
+          <canvas id="heartrateChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div id="table-tab" class="tab-content">
+      <h2 style="text-align: center; margin-bottom: 30px; color: #495057;">📋 ตารางข้อมูลความดันโลหิต</h2>
+
+      <div class="loading" id="table-loading">
+        <div class="spinner"></div>
+        <p>กำลังโหลดข้อมูล...</p>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table" id="data-table">
+          <thead>
+            <tr>
+              <th>📅 วันที่และเวลา</th>
+              <th>🔴 Systolic</th>
+              <th>🔵 Diastolic</th>
+              <th>❤️ Heart Rate</th>
+              <th>📝 หมายเหตุ</th>
+              <th>⚙️ จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="delete-modal" class="modal">
+    <div class="modal-content">
+      <h3>⚠️ ยืนยันการลบข้อมูล</h3>
+      <p>คุณต้องการลบข้อมูลนี้หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้</p>
+      <div class="modal-buttons">
+        <button class="btn btn-danger" onclick="confirmDelete()">🗑️ ยืนยันลบ</button>
+        <button class="btn btn-secondary" onclick="closeModal()">❌ ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
